@@ -1,0 +1,114 @@
+# PR shepherd
+
+A Claude Code [scheduled task](https://code.claude.com/docs/en/routines.md)
+that looks after open pull requests. Once an hour it:
+
+- reviews new PRs and new commits, with `[Blocking]`, `[Suggestion]` and
+  `[Pre-existing]` inline comments
+- rates risk (`risk:low`, `risk:medium`, `risk:high`) and adds a changelog
+  label
+- re-runs flaky CI up to 2 times, and diagnoses real failures
+- opens a `(Routine fix)` PR when the default branch itself is broken
+- replies to reviewers' comments
+- labels a PR `ready-for-human-review` when it is green, and optionally
+  posts to Slack
+
+It keeps one "Claude review" comment per PR, edited in place, with a hidden
+`claude-state` block that tools such as a PR dashboard can read.
+
+It runs on your own Claude subscription seat (Pro, Max, Team or Enterprise)
+and acts as your GitHub account. You don't need an API key.
+
+## Safety
+
+- It never approves, merges, enables auto-merge, or force-pushes.
+- On other people's PRs, including forks, it only comments, labels and
+  re-runs CI. It never pushes to them.
+- It pushes only to its own `claude/*` branches for `(Routine fix)` PRs,
+  with commits starting `fix(claude):`.
+- Every GitHub comment starts with a signature line naming whose Claude it
+  is.
+- Anyone can opt a PR out with the `no-claude` label.
+
+## Setup
+
+### 1. Prepare (once)
+
+1. In Claude ([claude.ai](https://claude.ai)), connect GitHub and install the
+   Claude GitHub App on each repository you want shepherded.
+2. Optional: connect Slack as a connector and join the channel you want
+   notifications in. Find the channel ID under the channel's details
+   (it looks like `C0123456789`).
+3. On a Team or Enterprise plan, an org Owner must turn on Scheduled tasks:
+   Organization settings > Capabilities > Remote sessions.
+4. Create the labels the shepherd uses, in each repository:
+
+   ```sh
+   ./scripts/create-labels.sh owner/repo-a owner/repo-b
+   ```
+
+   It creates `ready-for-human-review`, `no-claude`, `ci-failing`,
+   `risk:low`, `risk:medium` and `risk:high`. Re-running it is safe.
+5. Make sure your GitHub account can create branches and open PRs in each
+   repository (needed for `(Routine fix)` PRs), and can re-run Actions jobs.
+6. Tell your team that Claude will comment under your account, signed, and
+   that `no-claude` opts a PR out.
+7. Optional: add a `REVIEW.md` or `CLAUDE.md` with your team's conventions
+   to each repository. The review follows them.
+
+### 2. Create the task
+
+At [claude.ai/code/routines](https://claude.ai/code/routines), create a
+scheduled task:
+
+| Setting | Value |
+| --- | --- |
+| Name | PR sweep (any name) |
+| Repositories | every repository in your CONFIG `repos` |
+| Trigger | Schedule, custom cron, for example `CRON_TZ=America/New_York 7 9-18 * * 1-5` (hourly, 9 AM to 6 PM, weekdays) |
+| Connectors | Slack only, or none |
+
+### 3. Paste and configure the prompt
+
+1. Copy the prompt from [prompt.md](prompt.md) into the task.
+2. Edit only the CONFIG block at the top:
+   - `repos`: your repositories
+   - `owner_name`: your name, for the signature line
+   - `start_date`: today, so older PRs are left alone
+   - `slack_channel`: your channel ID, or `none`
+   - the rest as needed. See
+     [examples/cbioportal-config.md](examples/cbioportal-config.md) for a
+     filled-in example.
+
+### 4. Try it
+
+1. Open a small test PR (from a fork, if you can), then click **Run now** on
+   the task. It should post a "Claude review" comment that starts with the
+   signature line.
+2. In the run transcript, check that it re-runs a failed job, replies to a
+   test comment, and adds `ready-for-human-review` (and posts to Slack, if
+   set) once the PR is green.
+3. Check that a PR opened before `start_date` was left alone.
+
+## Known limits
+
+- **Up to an hour to a first review.** New PRs wait for the next sweep. PRs
+  opened outside the schedule are reviewed at the next run.
+- **Authors apply every fix.** On other people's PRs Claude only comments
+  fixes, so a PR moves forward only when its author pushes.
+- **The re-run cap is read from GitHub.** Each run starts fresh, so the
+  2-re-run limit uses the job's run attempt number, not memory.
+- **Re-running CI needs Actions permission.** If it is refused, Claude posts a
+  diagnosis instead.
+- **Usage.** Every run counts against your seat's usage. When the limit is
+  hit, runs stop until it resets. To use less, run every two hours:
+  `CRON_TZ=America/New_York 7 9-17/2 * * 1-5`.
+- **Why a schedule and not a `PR opened` trigger.** GitHub event triggers do
+  not fire for PRs from forks, which is where most outside contributions
+  come from. The hourly sweep covers every PR.
+
+## Changing the prompt
+
+Keep the format of the `claude-state` and `claude-log` blocks unchanged if
+anything reads them. When you change the prompt, bump the version line at the
+top of `prompt.md` and say what changed in your PR.
