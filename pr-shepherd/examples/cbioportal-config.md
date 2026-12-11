@@ -1,5 +1,7 @@
-# Example CONFIG: cBioPortal
+# CONFIG: cBioPortal
 
+The live CONFIG for the cBioPortal team. Tasks that use the loader (README,
+step 3a) read it at every run, so a change here changes how they behave.
 The CONFIG block we use for `cBioPortal/cbioportal-frontend` and
 `cBioPortal/cbioportal`. Replace `owner_name` and `slack_channel` with your
 own values before you use it.

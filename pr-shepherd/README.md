@@ -107,6 +107,39 @@ scheduled task:
 
 ### 3. Paste and configure the prompt
 
+There are two ways to give the task its prompt. Use **3a** to stay in sync
+with this repository, or **3b** for your own copy that changes only when you
+change it.
+
+#### 3a. Load the prompt from this repository (stays in sync)
+
+The task reads the prompt and the shared CONFIG from this repository at the
+start of every run, so a change merged here takes effect at the next run.
+
+1. Install the Claude GitHub App on `cBioPortal/cbio-ops-skills` as well,
+   and add the repository to the task's repositories.
+2. Paste this loader as the task's prompt, with your own values:
+
+   ```text
+   Read pr-shepherd/prompt.md in the cBioPortal/cbio-ops-skills clone and
+   follow the prompt inside its code block exactly. Use the CONFIG from
+   pr-shepherd/examples/cbioportal-config.md, with these overrides:
+   - owner_name: <your name>
+   - slack_channel: <your Slack channel ID, or none>
+   If either file can't be read, stop and say so. At the end of the run,
+   say which cbio-ops-skills commit you used.
+   ```
+
+   Keep personal values (your name, Slack channel ID) in the loader, never
+   in this repository. To use your own repositories instead of cBioPortal's,
+   point the loader at your own CONFIG file, or list every CONFIG key in it.
+
+Whatever is merged here runs in every task that loads it, with that task
+owner's GitHub account, CircleCI token and Slack. That is why every change
+needs a code owner's approval (see [CODEOWNERS](../.github/CODEOWNERS)).
+
+#### 3b. Paste your own copy
+
 1. Copy the prompt from [prompt.md](prompt.md) into the task.
 2. Edit only the CONFIG block at the top:
    - `repos`: your repositories
@@ -116,6 +149,11 @@ scheduled task:
    - the rest as needed. See
      [examples/cbioportal-config.md](examples/cbioportal-config.md) for a
      filled-in example.
+
+#### Before you switch
+
+Do one **Run now** on a test PR and check that the "Claude review" comment
+and its `claude-state` block look right.
 
 ### 4. Try it
 
@@ -147,6 +185,8 @@ scheduled task:
 
 ## Changing the prompt
 
-Keep the format of the `claude-state` and `claude-log` blocks unchanged if
+Open a PR in this repository. Tasks using the loader (3a) pick up the change
+at their next run after it is merged, so say in the PR what behaviour
+changes. Keep the format of the `claude-state` and `claude-log` blocks unchanged if
 anything reads them. When you change the prompt, bump the version line at the
 top of `prompt.md` and say what changed in your PR.
