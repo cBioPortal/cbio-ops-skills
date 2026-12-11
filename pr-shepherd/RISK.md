@@ -13,9 +13,9 @@ PR gets the same tier as anyone else's.
 
 | Level | Label | What puts a PR here | Approvals needed |
 | --- | --- | --- | --- |
-| **High** | `risk:high` | Database migrations or schema · REST API changes, above all breaking ones · data import or validation · security or auth · `.github/workflows` or deployment config · major dependency upgrades · performance-sensitive queries | 2, including an owner of that area |
-| **Medium** | `risk:medium` | Changes to logic or algorithms (how data is calculated, sorted, filtered or counted) · global or shared CSS and themes · shared utilities used across several views · features or fixes that span several components · anything that fits no other level | 1, from someone who knows the area |
-| **Low** | `risk:low` | Docs · tests only · UI text or typo fixes · changes contained in one UI component (its own file, styles and tests, with no change to how data is calculated) · every changed file under one of the CONFIG `low_risk_paths` · a feature entirely behind a feature flag that is off by default (verified, see below) | 1 |
+| **High** | `risk:high` | <ul><li>Database migrations or schema</li><li>REST API changes, above all breaking ones</li><li>Data import or validation</li><li>Security or auth</li><li><code>.github/workflows</code> or deployment config</li><li>Major dependency upgrades</li><li>Performance-sensitive queries</li></ul> | 2, including an owner of that area |
+| **Medium** | `risk:medium` | <ul><li>Changes to logic or algorithms (how data is calculated, sorted, filtered or counted)</li><li>Global or shared CSS and themes</li><li>Shared utilities used across several views</li><li>Features or fixes that span several components</li><li>Anything that fits no other level</li></ul> | 1, from someone who knows the area |
+| **Low** | `risk:low` | <ul><li>Docs</li><li>Tests only</li><li>UI text or typo fixes</li><li>Changes contained in one UI component (its own file, styles and tests, with no change to how data is calculated)</li><li>Every changed file under one of the CONFIG <code>low_risk_paths</code></li><li>A feature entirely behind a feature flag that is off by default (verified, see below)</li></ul> | 1 |
 
 ## How a level is picked
 
