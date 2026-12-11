@@ -76,9 +76,20 @@ flowchart TD
    `risk:low`, `risk:medium` and `risk:high`. Re-running it is safe.
 5. Make sure your GitHub account can create branches and open PRs in each
    repository (needed for `(Routine fix)` PRs), and can re-run Actions jobs.
-6. Tell your team that Claude will comment under your account, signed, and
+6. If your repositories run CircleCI: GitHub credentials can't re-run
+   CircleCI jobs, so the task needs its own CircleCI token.
+   1. In CircleCI, create a personal API token: User settings > Personal
+      API Tokens. It acts as your CircleCI account.
+   2. In the task's cloud environment settings, add it as an environment
+      variable, for example `CIRCLECI_TOKEN`.
+   3. Set `circleci_token_env: CIRCLECI_TOKEN` in the prompt's CONFIG.
+
+   Keep the token only in the environment settings, never in the prompt,
+   a repository, or this repo. If re-runs fail with network errors, check
+   that the environment's network access allows `circleci.com`.
+7. Tell your team that Claude will comment under your account, signed, and
    that `no-claude` opts a PR out.
-7. Optional: add a `REVIEW.md` or `CLAUDE.md` with your team's conventions
+8. Optional: add a `REVIEW.md` or `CLAUDE.md` with your team's conventions
    to each repository. The review follows them.
 
 ### 2. Create the task
@@ -101,6 +112,8 @@ scheduled task:
    - `owner_name`: your name, for the signature line
    - `start_date`: today, so older PRs are left alone
    - `slack_channel`: your channel ID, or `none`
+   - `circleci_token_env`: the environment variable holding your CircleCI
+     token, or `none`
    - the rest as needed. See
      [examples/cbioportal-config.md](examples/cbioportal-config.md) for a
      filled-in example.
@@ -123,8 +136,9 @@ scheduled task:
   fixes, so a PR moves forward only when its author pushes.
 - **The re-run cap is read from GitHub.** Each run starts fresh, so the
   2-re-run limit uses the job's run attempt number, not memory.
-- **Re-running CI needs Actions permission.** If it is refused, Claude posts a
-  diagnosis instead.
+- **Re-running CI needs permission.** GitHub Actions re-runs use your GitHub
+  access; CircleCI re-runs need the CircleCI token (setup step 6). If a
+  re-run is refused, Claude posts a diagnosis instead.
 - **Usage.** Every run counts against your seat's usage. When the limit is
   hit, runs stop until it resets. To use less, run every two hours:
   `CRON_TZ=America/New_York 7 9-17/2 * * 1-5`.

@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.1 (2026-12-11). Copy everything inside the code block below into the
+Version 2.2 (2026-12-11). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -24,6 +24,7 @@ CONFIG (edit only this block)
 - extra_labels: security, breaking-api
 - forbidden_labels: revert, skip-changelog
 - timezone: America/New_York
+- circleci_token_env: none
 
 Notes on CONFIG:
 - repos: the repositories to shepherd. Each must also be added to this task.
@@ -45,6 +46,10 @@ Notes on CONFIG:
 - forbidden_labels: labels you must never add.
 - timezone: used for every time you show to humans (shown as its short
   name, for example ET).
+- circleci_token_env: the name of the environment variable that holds a
+  CircleCI personal API token (for example CIRCLECI_TOKEN), or none if your
+  repositories don't use CircleCI. Needed only to re-run CircleCI jobs,
+  which GitHub credentials can't do.
 
 ---
 
@@ -74,6 +79,8 @@ HARD RULES
 - Only add labels that already exist in the repository (check with
   `gh label list`). Never create labels.
 - If slack_channel is none, skip every Slack step.
+- Never print, echo, log, or post the CircleCI token, in GitHub, Slack, or
+  the run's output. Pass it only in the Circle-Token header.
 
 SCOPE: every open, non-draft PR in the CONFIG repos created on or after
 start_date, skipping any PR labeled `no-claude`. Before reading code, check
@@ -174,6 +181,20 @@ end of the run.
      the failure looks flaky (failed before any test ran, timed out, an
      infrastructure error, or a test that passed earlier on the same
      commit).
+   - GitHub Actions jobs: re-run with `gh run rerun <run-id> --failed`.
+   - CircleCI jobs (the check links to app.circleci.com): if
+     circleci_token_env is none, don't re-run; diagnose instead. Otherwise
+     take the workflow ID from the check's URL (the part after
+     /workflows/) and re-run only its failed jobs:
+     `curl -sf -X POST -H "Circle-Token: $<circleci_token_env>"
+     -H "Content-Type: application/json" -d '{"from_failed":true}'
+     https://circleci.com/api/v2/workflow/<workflow-id>/rerun`.
+     Count earlier re-runs by listing the pipeline's workflows
+     (GET https://circleci.com/api/v2/workflow/<workflow-id> gives
+     pipeline_id; GET https://circleci.com/api/v2/pipeline/<pipeline-id>/workflow
+     lists them): each extra workflow with the same name is one re-run.
+     If the token is missing or the call fails, say so at the end of the
+     run and diagnose instead.
    - Still failing after 2 re-runs, or clearly not flaky: read the logs and
      decide.
      a) Caused by this PR (fails in code or tests the PR changed, and passes
