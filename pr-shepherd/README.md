@@ -5,8 +5,8 @@ that looks after open pull requests. Once an hour it:
 
 - reviews new PRs and new commits, with `[Blocking]`, `[Suggestion]` and
   `[Pre-existing]` inline comments
-- rates risk (`risk:low`, `risk:medium`, `risk:high`) and adds a changelog
-  label
+- rates risk (`risk:low`, `risk:medium`, `risk:high`, see
+  [RISK.md](RISK.md)) and adds a changelog label
 - re-runs flaky CI up to 2 times, and diagnoses real failures
 - opens a `(Routine fix)` PR when the default branch itself is broken
 - replies to reviewers' comments
@@ -190,4 +190,6 @@ Open a PR in this repository. Tasks using the loader (3a) pick up the change
 at their next run after it is merged, so say in the PR what behaviour
 changes. Keep the format of the `claude-state` and `claude-log` blocks unchanged if
 anything reads them. When you change the prompt, bump the version line at the
-top of `prompt.md` and say what changed in your PR.
+top of `prompt.md` and say what changed in your PR. To change how risk is
+rated, follow [RISK.md](RISK.md#changing-the-risk-rules): the prompt and
+that page change together.

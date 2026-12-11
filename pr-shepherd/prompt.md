@@ -1,12 +1,12 @@
 # PR shepherd prompt
 
-Version 2.3 (2026-12-11). Copy everything inside the code block below into the
+Version 2.4 (2026-12-11). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
 See [README.md](README.md) for setup, and
 [examples/cbioportal-config.md](examples/cbioportal-config.md) for a filled-in
-CONFIG.
+CONFIG, and [RISK.md](RISK.md) for the risk levels as a table.
 
 ```text
 CONFIG (edit only this block)
@@ -147,7 +147,8 @@ end of the run.
      breaking ones), data import or validation, security or auth,
      .github/workflows or deployment config, major dependency upgrades,
      performance-sensitive queries.
-     If a change matches both Low and High, choose High. Rate the change
+     If a change matches both Low and High, choose High. If no tier
+     clearly applies, choose Medium. Rate the change
      only, never the author: an outside contributor's PR gets the same tier
      as anyone else's. Set the label risk:low, risk:medium or risk:high and
      remove any other risk: label.
