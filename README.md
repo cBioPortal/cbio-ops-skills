@@ -15,3 +15,7 @@ IDs) in your copy of the prompt, never in this repository.
 
 Open a PR. If you tuned a prompt on your own repositories and it worked
 better, we'd like to hear what changed.
+
+## License
+
+[Apache-2.0](LICENSE), the same as cBioPortal.
