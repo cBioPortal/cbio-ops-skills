@@ -126,8 +126,9 @@ start of every run, so a change merged here takes effect at the next run.
    pr-shepherd/examples/cbioportal-config.md, with these overrides:
    - owner_name: <your name>
    - slack_channel: <your Slack channel ID, or none>
-   If either file can't be read, stop and say so. At the end of the run,
-   say which cbio-ops-skills commit you used.
+   If either file can't be read, stop and say so. In the run's final
+   summary only (never on GitHub or Slack), say which cbio-ops-skills
+   commit you used.
    ```
 
    Keep personal values (your name, Slack channel ID) in the loader, never
