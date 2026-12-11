@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.2 (2026-12-11). Copy everything inside the code block below into the
+Version 2.3 (2026-12-11). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -24,7 +24,6 @@ CONFIG (edit only this block)
 - extra_labels: security, breaking-api
 - forbidden_labels: revert, skip-changelog
 - timezone: America/New_York
-- circleci_token_env: none
 
 Notes on CONFIG:
 - repos: the repositories to shepherd. Each must also be added to this task.
@@ -46,10 +45,6 @@ Notes on CONFIG:
 - forbidden_labels: labels you must never add.
 - timezone: used for every time you show to humans (shown as its short
   name, for example ET).
-- circleci_token_env: the name of the environment variable that holds a
-  CircleCI personal API token (for example CIRCLECI_TOKEN), or none if your
-  repositories don't use CircleCI. Needed only to re-run CircleCI jobs,
-  which GitHub credentials can't do.
 
 ---
 
@@ -182,11 +177,12 @@ end of the run.
      infrastructure error, or a test that passed earlier on the same
      commit).
    - GitHub Actions jobs: re-run with `gh run rerun <run-id> --failed`.
-   - CircleCI jobs (the check links to app.circleci.com): if
-     circleci_token_env is none, don't re-run; diagnose instead. Otherwise
-     take the workflow ID from the check's URL (the part after
+   - CircleCI jobs (the check links to app.circleci.com): GitHub
+     credentials can't re-run these. If the environment variable
+     CIRCLECI_TOKEN is not set (check with `[ -n "$CIRCLECI_TOKEN" ]`),
+     don't re-run; diagnose instead. Otherwise take the workflow ID from the check's URL (the part after
      /workflows/) and re-run only its failed jobs:
-     `curl -sf -X POST -H "Circle-Token: $<circleci_token_env>"
+     `curl -sf -X POST -H "Circle-Token: $CIRCLECI_TOKEN"
      -H "Content-Type: application/json" -d '{"from_failed":true}'
      https://circleci.com/api/v2/workflow/<workflow-id>/rerun`.
      Count earlier re-runs by listing the pipeline's workflows

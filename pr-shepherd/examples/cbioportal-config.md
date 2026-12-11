@@ -25,13 +25,12 @@ CONFIG (edit only this block)
   breaking-api
 - forbidden_labels: revert, skip-changelog
 - timezone: America/New_York
-- circleci_token_env: CIRCLECI_TOKEN
 ```
 
 Notes:
-- Both repositories run CircleCI tests alongside GitHub Actions, so
-  `circleci_token_env` is set. Add your own token to the task's environment
-  as `CIRCLECI_TOKEN` (see the README, setup step 6).
+- Both repositories run CircleCI tests alongside GitHub Actions. To let
+  Claude re-run them, add your own token as `CIRCLECI_TOKEN` in the task's
+  environment (see the README, setup step 6).
 - `low_risk_paths` only apply to `cbioportal-frontend`, where those packages
   live. Changes in any other package are rated like any other code.
 - `importer`, `validator`, `api` and `breaking-api` exist only in

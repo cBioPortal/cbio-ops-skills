@@ -80,9 +80,9 @@ flowchart TD
    CircleCI jobs, so the task needs its own CircleCI token.
    1. In CircleCI, create a personal API token: User settings > Personal
       API Tokens. It acts as your CircleCI account.
-   2. In the task's cloud environment settings, add it as an environment
-      variable, for example `CIRCLECI_TOKEN`.
-   3. Set `circleci_token_env: CIRCLECI_TOKEN` in the prompt's CONFIG.
+   2. In the cloud environment the task runs in, add it as the environment
+      variable `CIRCLECI_TOKEN`. The prompt looks for that exact name; if
+      it isn't set, Claude skips CircleCI re-runs and diagnoses instead.
 
    Keep the token only in the environment settings, never in the prompt,
    a repository, or this repo. If re-runs fail with network errors, check
@@ -103,6 +103,7 @@ scheduled task:
 | Repositories | every repository in your CONFIG `repos` |
 | Trigger | Schedule, custom cron, for example `CRON_TZ=America/New_York 7 9-18 * * 1-5` (hourly, 9 AM to 6 PM, weekdays) |
 | Connectors | Slack only, or none |
+| Environment | the default, or one with `CIRCLECI_TOKEN` set (setup step 6) |
 
 ### 3. Paste and configure the prompt
 
@@ -112,8 +113,6 @@ scheduled task:
    - `owner_name`: your name, for the signature line
    - `start_date`: today, so older PRs are left alone
    - `slack_channel`: your channel ID, or `none`
-   - `circleci_token_env`: the environment variable holding your CircleCI
-     token, or `none`
    - the rest as needed. See
      [examples/cbioportal-config.md](examples/cbioportal-config.md) for a
      filled-in example.
