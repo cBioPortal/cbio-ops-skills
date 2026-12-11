@@ -19,6 +19,31 @@ It keeps one "Claude review" comment per PR, edited in place, with a hidden
 It runs on your own Claude subscription seat (Pro, Max, Team or Enterprise)
 and acts as your GitHub account. You don't need an API key.
 
+## How it works
+
+One hourly sweep takes each new PR from its first review to ready for a human:
+
+```mermaid
+flowchart TD
+    prs["<b>Open PRs</b><br/>created on or after start_date, any branch or fork"]
+    sweep["<b>Hourly sweep</b><br/>every repo in CONFIG, on your schedule"]
+    review["<b>Review</b><br/>new PRs, new commits"]
+    ci["<b>CI checks</b><br/>re-run, fix, or diagnose"]
+    comments["<b>Human comments</b><br/>reply"]
+    check["<b>Ready check</b><br/>issue linked, CI green, all answered"]
+    notyet["<b>Not yet</b><br/>left for the next sweep"]
+    ready["<b>Ready</b><br/>label + optional Slack post"]
+    human["<b>Human review</b><br/>approve and merge"]
+
+    prs --> sweep
+    sweep --> review & ci & comments
+    review & ci & comments --> check
+    check -- not ready --> notyet
+    check -- ready --> ready
+    notyet -. next hour .-> sweep
+    ready --> human
+```
+
 ## Safety
 
 - It never approves, merges, enables auto-merge, or force-pushes.
