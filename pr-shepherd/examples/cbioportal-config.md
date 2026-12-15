@@ -16,6 +16,12 @@ CONFIG (edit only this block)
 - previous_signatures: 🤖 *This message is from *
 - start_date: 2026-12-08
 - all_prs: false
+- extra_prs: cBioPortal/cbioportal-frontend#5448,
+  cBioPortal/cbioportal-frontend#5525, cBioPortal/cbioportal-frontend#5688,
+  cBioPortal/cbioportal-frontend#5697, cBioPortal/cbioportal-frontend#5698,
+  cBioPortal/cbioportal#11977, cBioPortal/cbioportal#11978,
+  cBioPortal/cbioportal#12084, cBioPortal/cbioportal#12262,
+  cBioPortal/cbioportal#12334
 - slack_channel: <your channel ID, or none>
 - product_team: cBioPortal/product
 - product_team_fallback: none
@@ -38,6 +44,10 @@ Notes:
 - `all_prs` is off: only PRs created on or after `start_date` are
   shepherded. Turn it on to cover every open PR; update pr-board's
   `createdSince` at the same time so the board shows the same PRs.
+- `extra_prs` brings older PRs in a few at a time. The first batch
+  (2026-12-15) is the five oldest open, non-draft PRs in each repository.
+  Add the next oldest when these are done; leaving finished ones in the
+  list is harmless, since closed and merged PRs are skipped.
 - `previous_signatures` matches the personal signatures used before the
   move to Agent Cooper (2026-12-14), so the bot picks up those reviews
   instead of treating them as human comments.
