@@ -63,7 +63,8 @@ flowchart TD
 With `reviewer_login` set in CONFIG, you can ask for a review of any open PR,
 including one created before `start_date`: add that account under
 **Reviewers** on the PR. The next sweep reviews it and keeps following it
-until it is closed or merged.
+until it is closed or merged. Each sweep answers up to
+`max_requests_per_run` requests, oldest first; the rest wait for the next one.
 
 - **To ask again,** use the re-request button next to the reviewer's name.
   It works without new commits.
@@ -72,7 +73,12 @@ until it is closed or merged.
 - **Who can ask:** requesting a reviewer needs write access to the
   repository, so a maintainer has to do it for outside contributors.
 - **To stop it,** add `no-claude`. Removing the reviewer only works before
-  the first review.
+  the first review, and raising `start_date` or editing `extra_prs` doesn't
+  stop a PR that already has a review.
+- **If the request stays pending** after a review, submitting it failed. The
+  findings are in the summary comment, and later sweeps retry only the
+  submission, not the review. If a review was cut off twice, the summary says
+  so: remove and re-add the reviewer to try again.
 
 ## Setup
 

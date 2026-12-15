@@ -18,6 +18,7 @@ CONFIG (edit only this block)
 - all_prs: false
 - extra_prs: none
 - reviewer_login: none
+- max_requests_per_run: 5
 - slack_channel: none
 - product_team: none
 - product_team_fallback: none
@@ -42,7 +43,11 @@ Notes on CONFIG:
   " | ", or none. A line may end in * to match any line that starts with
   the text before it.
 - start_date: PRs created before this date (YYYY-MM-DD) are never touched,
-  unless all_prs, extra_prs or reviewer_login brings them in.
+  unless all_prs, extra_prs or reviewer_login brings them in. When
+  reviewer_login is set, this is not a cutoff for PRs you have already
+  reviewed: every open, non-draft PR with your summary stays in, so raising
+  start_date or removing a PR from extra_prs does not stop it. Only the
+  no-claude label does.
 - all_prs: true to shepherd every open, non-draft PR, whatever its creation
   date (start_date is then ignored); false to use start_date. Turning it on
   brings every older open PR in at the next run: expect many first reviews
@@ -57,6 +62,8 @@ Notes on CONFIG:
   The PR then stays in until it is closed, merged, or labeled no-claude. A
   requested draft gets one review per request. none = review requests are
   ignored.
+- max_requests_per_run: the most review requests to answer in one run, so a
+  burst of requests can't crowd out new PRs. The rest wait for the next run.
 - slack_channel: a Slack channel ID (for example C0123456789) to post
   "ready for review" and "fix opened" messages to, or none to skip Slack.
 - product_team: a GitHub team as org/team-slug whose members do not need a
@@ -132,12 +139,44 @@ of the run, find in each CONFIG repo, whatever the creation date:
   with `gh pr list -R <owner/repo> --state open --limit 200 --search
   "review-requested:<reviewer_login>" --json number,isDraft,reviewRequests`.
 - Follow-ups: open, non-draft PRs that already have a summary comment of
-  yours (step 0). Search with `--search "commenter:<reviewer_login>"`, then
-  keep only those with the summary. GitHub drops a request once you submit
-  a review, so this is what keeps a requested PR in scope afterwards.
+  yours (step 0). Search with `gh pr list -R <owner/repo> --state open
+  --limit 200 --search "commenter:<reviewer_login>" --json number,isDraft`,
+  then keep only those with the summary. GitHub drops a request once you
+  submit a review, so this is what keeps a requested PR in scope afterwards.
 If a search fails, say so at the end of the run and continue with the other
-PRs. On a draft with a pending request, do only steps 0, 1 and 8: no
-labels except the risk label, no CI re-runs, and never READY.
+PRs.
+
+For each pending request, get its time: the created_at of the latest
+review_requested event for reviewer_login in
+`gh api repos/<owner/repo>/issues/<number>/timeline --paginate`. Compare it
+with your latest submitted review on the PR and with the claude-request
+block in your summary (step 0), and use the first case that applies:
+- Answered: your latest submitted review is newer than the request. Treat
+  the PR as having no request.
+- Not submitted: the block has this request's time and "reviewed":true, so
+  the review was done but submitting it failed. Don't review again for this
+  request: only try once more to submit the one-line review (step 1),
+  without inline comments.
+- Given up: the block has this request's time, "reviewed":false and
+  "tries":2, so two runs stopped before finishing. Skip step 1 on this PR
+  until there is a newer request. If the summary doesn't say so yet, add
+  (even when step 9 would skip the PR) that the review did not finish, and
+  that removing and re-adding you as a reviewer tries again.
+- New: anything else. Review it (step 1).
+If the request's time can't be read, leave the PR for the next run. At the
+end of the run, list these PRs and every PR that is Not submitted or Given
+up.
+
+Answer at most max_requests_per_run New requests per run, across all repos,
+oldest request first. Leave the other PRs with a New request untouched until
+the next run, even if they are also in scope another way.
+
+DRAFTS: on a draft with a pending request, do only steps 0, 1 and 8: no
+labels except the risk label, no CI re-runs, and never READY. In the summary,
+start the Summary line with "Draft review:" and write the linked issue as
+"Not checked (draft)". In claude-state, stage is changes_requested if you
+have open [Blocking] findings, otherwise needs_review; never any other. Once
+the PR leaves draft, do all the steps and drop the draft wording.
 
 PRODUCT TEAM: if product_team is none, nobody is on the product team; skip
 this. Otherwise, at the start of the run, list its members with
@@ -167,6 +206,9 @@ end of the run.
    - Just above the last line, a hidden log block on one line with the same
      milestones:
      <!-- claude-log [{"t":"<ISO time>","e":"<event>","n":N}, ...] -->
+   - Only if the PR has had a review request, a hidden request block on one
+     line just above the log block, for the latest request:
+     <!-- claude-request {"at":"<ISO time of the request>","tries":N,"reviewed":true|false} -->
    - On its last line, a hidden state block on one line, updated every run:
      <!-- claude-state {"risk":"low|medium|high","stage":"needs_issue|ci_failing|changes_requested|needs_decision|needs_review|ready","waiting_on":"<login or team>","blocking":N,"suggestions":N,"issue":"#N or null","issue_by_product":true|false,"author_product":true|false,"rerun_attempts":N,"last_reviewed_sha":"<sha>","updated":"<ISO time>"} -->
 
@@ -179,10 +221,16 @@ end of the run.
    - New commits since last_reviewed_sha: review only the new changes.
      Resolve your earlier threads they fix. Never repeat a finding you
      already posted; flag a problem once and list every place it occurs.
-   - Pending review request (see REQUESTED PRS): it asks for a review now,
+   - New review request (see REQUESTED PRS): it asks for a review now,
      even if there are no new commits since last_reviewed_sha. In that case
      look at the whole PR again, but post only findings you have not posted
-     before. Always finish by submitting a GitHub review with the event
+     before.
+     Before you start, write the claude-request block in the summary (create
+     the summary if there is none, saying the review is in progress): this
+     request's time, "reviewed":false, and "tries" 1, or one more than
+     before if the block already has this request's time. Don't set
+     last_reviewed_sha until the review is done.
+     Always finish by submitting a GitHub review with the event
      COMMENT (never APPROVE or REQUEST_CHANGES), even with no findings:
      only a submitted review clears the request, a plain comment does not.
      Put any new inline comments in that same review. Its body is the
@@ -190,6 +238,10 @@ end of the run.
      blocking finding(s), details in the summary comment." Never start that
      line with "Claude review": the summary stays in its own comment. Submit
      one such review per request.
+     When the review is done, set "reviewed":true, whether or not submitting
+     it worked. If submitting failed, put every new finding in the summary,
+     with its file and line, so none is lost, and say so at the end of the
+     run.
    - After 3 review rounds with [Blocking] findings still open, say in the
      summary that the approach may need rethinking and ask for a human
      reviewer.
@@ -333,8 +385,10 @@ end of the run.
    Keep at most the last 100 entries.
 
 9. If nothing changed on a PR since your last run (no new commits, comments,
-   labels or check results) and it has no pending review request, do
-   nothing on it.
+   labels or check results), it has no New or Not submitted review request
+   (see REQUESTED PRS), and it has not left draft since your last review, do
+   nothing on it. For a Not submitted request with nothing else changed, only
+   retry the submission.
 
 Remember: the signature line comes first on every GitHub comment and reply,
 before any tag such as "Claude review", "[Blocking]", or "CI diagnosis".

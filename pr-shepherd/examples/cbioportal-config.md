@@ -23,6 +23,7 @@ CONFIG (edit only this block)
   cBioPortal/cbioportal#12084, cBioPortal/cbioportal#12262,
   cBioPortal/cbioportal#12334
 - reviewer_login: agent-cooper-bot
+- max_requests_per_run: 5
 - slack_channel: <your channel ID, or none>
 - product_team: cBioPortal/product
 - product_team_fallback: none
@@ -55,6 +56,11 @@ Notes:
   picks it up. pr-board still filters by `createdSince`, so older requested
   PRs may not show there. If you run the shepherd as yourself, override it
   in your loader with your own login, or `none`.
+- With `reviewer_login` set, every open, non-draft PR the bot has reviewed
+  stays in scope. Raising `start_date` or removing a PR from `extra_prs`
+  doesn't stop it; only the `no-claude` label does.
+- `max_requests_per_run` keeps a burst of review requests from crowding out
+  new PRs. Requests over the limit wait for the next sweep, oldest first.
 - `previous_signatures` matches the personal signatures used before the
   move to Agent Cooper (2026-12-14), so the bot picks up those reviews
   instead of treating them as human comments.
