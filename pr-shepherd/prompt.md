@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.6 (2026-12-15). Copy everything inside the code block below into the
+Version 2.7 (2026-12-15). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -52,8 +52,9 @@ Notes on CONFIG:
 - product_team_fallback: comma-separated GitHub logins to use if the team
   lookup fails, or none.
 - low_risk_paths: comma-separated path prefixes (for example
-  packages/docs-site/). A PR whose files are ALL under one of these prefixes
-  is Low risk unless a High rule applies. none = no such paths.
+  packages/docs-site/). A PR whose files are ALL under these prefixes (one
+  of them or any mix) is Low risk unless a High rule applies. none = no
+  such paths.
 - affects_options: the areas you may name under "Affects:" in the summary.
 - category_labels: changelog category labels; each PR gets exactly one.
 - extra_labels: labels to add when they apply.
@@ -157,8 +158,8 @@ end of the run.
      fix" or "feature" can be any tier.
      Low = docs, tests only, UI text or typo fixes; changes contained in one
      UI component (its own file, styles and tests, with no change to how
-     data is calculated); changes whose files are all under one of
-     low_risk_paths; or a feature that is entirely behind a feature flag
+     data is calculated); changes whose files are all under
+     low_risk_paths (one of them or any mix); or a feature that is entirely behind a feature flag
      that is off by default. For the feature-flag case, verify it in
      detail before choosing Low: find the flag, confirm its default is off
      where the default is set, and confirm every changed code path runs

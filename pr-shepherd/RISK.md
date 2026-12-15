@@ -15,7 +15,7 @@ PR gets the same tier as anyone else's.
 | --- | --- | --- | --- |
 | **High** | `risk:high` | <ul><li>Database migrations or schema</li><li>REST API changes, above all breaking ones</li><li>Data import or validation</li><li>Security or auth</li><li><code>.github/workflows</code> or deployment config</li><li>Major dependency upgrades</li><li>Performance-sensitive queries</li></ul> | 2, including an owner of that area |
 | **Medium** | `risk:medium` | <ul><li>Changes to logic or algorithms (how data is calculated, sorted, filtered or counted)</li><li>Global or shared CSS and themes</li><li>Shared utilities used across several views</li><li>Features or fixes that span several components</li><li>Anything that fits no other level</li></ul> | 1, from someone who knows the area |
-| **Low** | `risk:low` | <ul><li>Docs</li><li>Tests only</li><li>UI text or typo fixes</li><li>Changes contained in one UI component (its own file, styles and tests, with no change to how data is calculated)</li><li>Every changed file under one of the CONFIG <code>low_risk_paths</code></li><li>A feature entirely behind a feature flag that is off by default (verified, see below)</li></ul> | 1 |
+| **Low** | `risk:low` | <ul><li>Docs</li><li>Tests only</li><li>UI text or typo fixes</li><li>Changes contained in one UI component (its own file, styles and tests, with no change to how data is calculated)</li><li>Every changed file under the CONFIG <code>low_risk_paths</code> (one of them or any mix)</li><li>A feature entirely behind a feature flag that is off by default (verified, see below)</li></ul> | 1 |
 
 ## How a level is picked
 
@@ -27,7 +27,7 @@ flowchart TD
     high -- yes --> H["<b>High</b>"]
     high -- no --> flag{"Entirely behind an<br/>off-by-default flag,<br/>verified?"}
     flag -- yes --> L1["<b>Low</b>"]
-    flag -- no --> paths{"Every file under one<br/>low_risk_paths prefix?"}
+    flag -- no --> paths{"Every file under<br/>low_risk_paths?"}
     paths -- yes --> L2["<b>Low</b>"]
     paths -- no --> med{"Any Medium item?"}
     med -- yes --> M1["<b>Medium</b>"]
@@ -58,8 +58,10 @@ deployment.
 
 cBioPortal's `low_risk_paths` (all in `cbioportal-frontend`):
 `packages/cbioportal-wsi-viewer/`, `packages/oncokb-frontend-commons/`,
-`packages/oncokb-ts-api-client/`, `packages/genome-nexus-ts-api-client/`.
-Changes in any other package are rated like any other code.
+`packages/oncokb-ts-api-client/`, `packages/genome-nexus-ts-api-client/`, and
+`src/shared/components/wsiViewer/` (the WSI viewer's wrapper in the app). A
+PR may touch any mix of them and stay Low. Changes in any other package are
+rated like any other code.
 
 ## Changing the risk rules
 

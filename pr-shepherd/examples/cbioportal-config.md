@@ -21,7 +21,7 @@ CONFIG (edit only this block)
 - product_team_fallback: none
 - low_risk_paths: packages/cbioportal-wsi-viewer/,
   packages/oncokb-frontend-commons/, packages/oncokb-ts-api-client/,
-  packages/genome-nexus-ts-api-client/
+  packages/genome-nexus-ts-api-client/, src/shared/components/wsiViewer/
 - affects_options: only the changed feature, public portal, REST API and API
   clients, importer/validator, database, institutional portals, CI and
   deployment
@@ -45,7 +45,9 @@ Notes:
   Claude re-run them, add a token as `CIRCLECI_TOKEN` in the task's
   environment (see the README, setup step 6).
 - `low_risk_paths` only apply to `cbioportal-frontend`, where those packages
-  live. Changes in any other package are rated like any other code.
+  live. `src/shared/components/wsiViewer/` is the WSI viewer's wrapper in
+  the app, so a change to the viewer package and its wrapper together is
+  Low. Changes in any other package are rated like any other code.
 - `importer`, `validator`, `api` and `breaking-api` exist only in
   `cbioportal`. The prompt adds only labels that exist in a repository, so
   one list covers both repositories.
