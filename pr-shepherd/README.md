@@ -85,8 +85,8 @@ flowchart TD
    2. In the cloud environment the task runs in, add it as the environment
       variable `CIRCLECI_TOKEN`. The prompt looks for that exact name; if
       it isn't set, Claude skips CircleCI re-runs and diagnoses instead.
-   3. In the same environment's network access settings, allow these
-      domains. Without them Claude can't call the CircleCI API, re-run
+   3. In the same environment's network access (in Claude: Settings >
+      Cloud environments > Network access), allow these domains. Without them Claude can't call the CircleCI API, re-run
       jobs, or read job logs:
       - `circleci.com`
       - `output.circle-artifacts.com`
