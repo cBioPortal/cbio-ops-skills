@@ -16,8 +16,10 @@ that looks after open pull requests. Once an hour it:
 It keeps one "Claude review" comment per PR, edited in place, with a hidden
 `claude-state` block that tools such as a PR dashboard can read.
 
-It runs on your own Claude subscription seat (Pro, Max, Team or Enterprise)
-and acts as your GitHub account. You don't need an API key.
+It runs on a Claude subscription seat (Pro, Max, Team or Enterprise) and acts
+as the GitHub account connected to that seat: your own, or a shared bot
+account (see [Running it as a shared bot](#running-it-as-a-shared-bot)). You
+don't need an API key.
 
 ## How it works
 
@@ -51,7 +53,7 @@ flowchart TD
   re-runs CI. It never pushes to them.
 - It pushes only to its own `claude/*` branches for `(Routine fix)` PRs,
   with commits starting `fix(claude):`.
-- Every GitHub comment starts with a signature line naming whose Claude it
+- Every GitHub comment starts with a signature line naming whose shepherd it
   is.
 - Anyone can opt a PR out with the `no-claude` label.
 
@@ -132,7 +134,9 @@ start of every run, so a change merged here takes effect at the next run.
    ```
 
    Keep personal values (your name, Slack channel ID) in the loader, never
-   in this repository. To use your own repositories instead of cBioPortal's,
+   in this repository. The cBioPortal CONFIG runs as the Agent Cooper bot,
+   so to run it as yourself, also override `signature: none` (or your own
+   line) in the loader. To use your own repositories instead of cBioPortal's,
    point the loader at your own CONFIG file, or list every CONFIG key in it.
 
 Whatever is merged here runs in every task that loads it, with that task
@@ -165,6 +169,26 @@ and its `claude-state` block look right.
    test comment, and adds `ready-for-human-review` (and posts to Slack, if
    set) once the PR is green.
 3. Check that a PR opened before `start_date` was left alone.
+
+## Running it as a shared bot
+
+To let several people manage one shepherd, run it from a shared account
+instead of a person's:
+
+1. Create a GitHub account for the bot, add it to your organization, and give
+   it write access to each repository (branches, PRs, labels, re-running
+   Actions).
+2. Create a Claude account for the bot, connect the bot's GitHub account to
+   it, and create the task there. Everyone who signs in to it can manage the
+   task, and every run counts against that seat's usage.
+3. Optional: connect Slack as the bot, so notifications come from it.
+4. In CONFIG, set `owner_name` to the bot's name and `signature` to its
+   own line, so comments don't read as a person's.
+5. If a person's shepherd ran on these repositories before, put its
+   signature in `previous_signatures`. The bot can't edit that account's
+   summaries, so each PR keeps the old summary and gets a new one from the
+   bot, which carries the history over.
+6. Turn the old task off before the bot's first run.
 
 ## Known limits
 

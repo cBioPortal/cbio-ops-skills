@@ -3,13 +3,17 @@
 The live CONFIG for the cBioPortal team. Tasks that use the loader (README,
 step 3a) read it at every run, so a change here changes how they behave.
 The CONFIG block we use for `cBioPortal/cbioportal-frontend` and
-`cBioPortal/cbioportal`. Replace `owner_name` and `slack_channel` with your
-own values before you use it.
+`cBioPortal/cbioportal`. It runs as Agent Cooper, cBioPortal's shared bot
+(GitHub account `agent-cooper-bot`). The Slack channel ID stays in the
+loader, not here. To run it as yourself instead, override `owner_name` and
+`signature` in your loader.
 
 ```text
 CONFIG (edit only this block)
 - repos: cBioPortal/cbioportal-frontend, cBioPortal/cbioportal
-- owner_name: Your Name
+- owner_name: Agent Cooper
+- signature: 🤖 *Agent Cooper, cBioPortal's automated PR reviewer.*
+- previous_signatures: 🤖 *This message is from *
 - start_date: 2026-12-08
 - slack_channel: <your channel ID, or none>
 - product_team: cBioPortal/product
@@ -30,8 +34,11 @@ CONFIG (edit only this block)
 ```
 
 Notes:
+- `previous_signatures` matches the personal signatures used before the
+  move to Agent Cooper (2026-12-14), so the bot picks up those reviews
+  instead of treating them as human comments.
 - Both repositories run CircleCI tests alongside GitHub Actions. To let
-  Claude re-run them, add your own token as `CIRCLECI_TOKEN` in the task's
+  Claude re-run them, add a token as `CIRCLECI_TOKEN` in the task's
   environment (see the README, setup step 6).
 - `low_risk_paths` only apply to `cbioportal-frontend`, where those packages
   live. Changes in any other package are rated like any other code.
