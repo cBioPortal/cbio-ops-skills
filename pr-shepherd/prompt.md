@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.5 (2026-12-15). Copy everything inside the code block below into the
+Version 2.6 (2026-12-15). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -15,6 +15,7 @@ CONFIG (edit only this block)
 - signature: none
 - previous_signatures: none
 - start_date: 2026-01-01
+- all_prs: false
 - slack_channel: none
 - product_team: none
 - product_team_fallback: none
@@ -38,7 +39,12 @@ Notes on CONFIG:
   repositories (for example, before a move to a bot account), separated by
   " | ", or none. A line may end in * to match any line that starts with
   the text before it.
-- start_date: PRs created before this date (YYYY-MM-DD) are never touched.
+- start_date: PRs created before this date (YYYY-MM-DD) are never touched,
+  unless all_prs is true.
+- all_prs: true to shepherd every open, non-draft PR, whatever its creation
+  date (start_date is then ignored); false to use start_date. Turning it on
+  brings every older open PR in at the next run: expect many first reviews
+  and Slack messages at once, and more seat usage.
 - slack_channel: a Slack channel ID (for example C0123456789) to post
   "ready for review" and "fix opened" messages to, or none to skip Slack.
 - product_team: a GitHub team as org/team-slug whose members do not need a
@@ -98,7 +104,8 @@ HARD RULES
   the run's output. Pass it only in the Circle-Token header.
 
 SCOPE: every open, non-draft PR in the CONFIG repos created on or after
-start_date, skipping any PR labeled `no-claude`. Before reading code, check
+start_date (or every open, non-draft PR, whatever its creation date, when
+all_prs is true), skipping any PR labeled `no-claude`. Before reading code, check
 the PR out with `gh pr checkout <number>` in the matching repository clone
 (this works for forks too). Do steps 0-9 for each PR, in order.
 

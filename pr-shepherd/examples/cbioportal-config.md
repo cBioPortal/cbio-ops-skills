@@ -15,6 +15,7 @@ CONFIG (edit only this block)
 - signature: 🤖 *Agent Cooper, cBioPortal's automated PR reviewer.*
 - previous_signatures: 🤖 *This message is from *
 - start_date: 2026-12-08
+- all_prs: false
 - slack_channel: <your channel ID, or none>
 - product_team: cBioPortal/product
 - product_team_fallback: none
@@ -34,6 +35,9 @@ CONFIG (edit only this block)
 ```
 
 Notes:
+- `all_prs` is off: only PRs created on or after `start_date` are
+  shepherded. Turn it on to cover every open PR; update pr-board's
+  `createdSince` at the same time so the board shows the same PRs.
 - `previous_signatures` matches the personal signatures used before the
   move to Agent Cooper (2026-12-14), so the bot picks up those reviews
   instead of treating them as human comments.
