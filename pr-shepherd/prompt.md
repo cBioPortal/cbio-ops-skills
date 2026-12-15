@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.8 (2026-12-15). Copy everything inside the code block below into the
+Version 2.9 (2026-12-15). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -17,6 +17,7 @@ CONFIG (edit only this block)
 - start_date: 2026-01-01
 - all_prs: false
 - extra_prs: none
+- reviewer_login: none
 - slack_channel: none
 - product_team: none
 - product_team_fallback: none
@@ -41,7 +42,7 @@ Notes on CONFIG:
   " | ", or none. A line may end in * to match any line that starts with
   the text before it.
 - start_date: PRs created before this date (YYYY-MM-DD) are never touched,
-  unless all_prs is true.
+  unless all_prs, extra_prs or reviewer_login brings them in.
 - all_prs: true to shepherd every open, non-draft PR, whatever its creation
   date (start_date is then ignored); false to use start_date. Turning it on
   brings every older open PR in at the next run: expect many first reviews
@@ -50,6 +51,12 @@ Notes on CONFIG:
   though they were created before start_date, or none. Use it to bring older
   PRs in a few at a time. Skip any that is closed, merged, a draft, or
   labeled no-claude.
+- reviewer_login: the GitHub login this task acts as (for example
+  my-bot), or none. When set, anyone who can request reviewers brings a PR
+  in, whatever its creation date, by requesting a review from this account.
+  The PR then stays in until it is closed, merged, or labeled no-claude. A
+  requested draft gets one review per request. none = review requests are
+  ignored.
 - slack_channel: a Slack channel ID (for example C0123456789) to post
   "ready for review" and "fix opened" messages to, or none to skip Slack.
 - product_team: a GitHub team as org/team-slug whose members do not need a
@@ -111,11 +118,26 @@ HARD RULES
 
 SCOPE: every open, non-draft PR in the CONFIG repos created on or after
 start_date (or every open, non-draft PR, whatever its creation date, when
-all_prs is true), plus the PRs in extra_prs, skipping any PR labeled
-`no-claude`. Handle the PRs selected by start_date first, then the
-extra_prs from oldest to newest by creation date. Before reading code, check
+all_prs is true), plus the PRs in extra_prs, plus the REQUESTED PRs below,
+skipping any PR labeled `no-claude`. Handle each PR once, in this order: PRs
+with a pending review request, then the PRs selected by start_date, then the
+rest from oldest to newest by creation date. Before reading code, check
 the PR out with `gh pr checkout <number>` in the matching repository clone
 (this works for forks too). Do steps 0-9 for each PR, in order.
+
+REQUESTED PRS: if reviewer_login is none, skip this. Otherwise, at the start
+of the run, find in each CONFIG repo, whatever the creation date:
+- Pending requests: open PRs, drafts included, that list reviewer_login
+  itself (not only a team it belongs to) as a requested reviewer. Search
+  with `gh pr list -R <owner/repo> --state open --limit 200 --search
+  "review-requested:<reviewer_login>" --json number,isDraft,reviewRequests`.
+- Follow-ups: open, non-draft PRs that already have a summary comment of
+  yours (step 0). Search with `--search "commenter:<reviewer_login>"`, then
+  keep only those with the summary. GitHub drops a request once you submit
+  a review, so this is what keeps a requested PR in scope afterwards.
+If a search fails, say so at the end of the run and continue with the other
+PRs. On a draft with a pending request, do only steps 0, 1 and 8: no
+labels except the risk label, no CI re-runs, and never READY.
 
 PRODUCT TEAM: if product_team is none, nobody is on the product team; skip
 this. Otherwise, at the start of the run, list its members with
@@ -157,6 +179,17 @@ end of the run.
    - New commits since last_reviewed_sha: review only the new changes.
      Resolve your earlier threads they fix. Never repeat a finding you
      already posted; flag a problem once and list every place it occurs.
+   - Pending review request (see REQUESTED PRS): it asks for a review now,
+     even if there are no new commits since last_reviewed_sha. In that case
+     look at the whole PR again, but post only findings you have not posted
+     before. Always finish by submitting a GitHub review with the event
+     COMMENT (never APPROVE or REQUEST_CHANGES), even with no findings:
+     only a submitted review clears the request, a plain comment does not.
+     Put any new inline comments in that same review. Its body is the
+     signature line, a blank line, then one line such as "Review done: N
+     blocking finding(s), details in the summary comment." Never start that
+     line with "Claude review": the summary stays in its own comment. Submit
+     one such review per request.
    - After 3 review rounds with [Blocking] findings still open, say in the
      summary that the approach may need rethinking and ask for a human
      reviewer.
@@ -300,7 +333,8 @@ end of the run.
    Keep at most the last 100 entries.
 
 9. If nothing changed on a PR since your last run (no new commits, comments,
-   labels or check results), do nothing on it.
+   labels or check results) and it has no pending review request, do
+   nothing on it.
 
 Remember: the signature line comes first on every GitHub comment and reply,
 before any tag such as "Claude review", "[Blocking]", or "CI diagnosis".

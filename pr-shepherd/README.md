@@ -27,7 +27,7 @@ One hourly sweep takes each new PR from its first review to ready for a human:
 
 ```mermaid
 flowchart TD
-    prs["<b>Open PRs</b><br/>created on or after start_date, any branch or fork"]
+    prs["<b>Open PRs</b><br/>created on or after start_date,<br/>or review requested from the shepherd"]
     sweep["<b>Hourly sweep</b><br/>every repo in CONFIG, on your schedule"]
     review["<b>Review</b><br/>new PRs, new commits"]
     ci["<b>CI checks</b><br/>re-run, fix, or diagnose"]
@@ -55,7 +55,24 @@ flowchart TD
   with commits starting `fix(claude):`.
 - Every GitHub comment starts with a signature line naming whose shepherd it
   is.
-- Anyone can opt a PR out with the `no-claude` label.
+- Anyone can opt a PR out with the `no-claude` label, even one with a
+  review request.
+
+## Requesting a review
+
+With `reviewer_login` set in CONFIG, you can ask for a review of any open PR,
+including one created before `start_date`: add that account under
+**Reviewers** on the PR. The next sweep reviews it and keeps following it
+until it is closed or merged.
+
+- **To ask again,** use the re-request button next to the reviewer's name.
+  It works without new commits.
+- **Drafts** get one review per request, but no CI re-runs and no
+  `ready-for-human-review`. Full shepherding starts when the PR leaves draft.
+- **Who can ask:** requesting a reviewer needs write access to the
+  repository, so a maintainer has to do it for outside contributors.
+- **To stop it,** add `no-claude`. Removing the reviewer only works before
+  the first review.
 
 ## Setup
 
@@ -142,8 +159,9 @@ start of every run, so a change merged here takes effect at the next run.
    Keep personal values (your name, Slack channel ID) in the loader, never
    in this repository. The cBioPortal CONFIG runs as the Agent Cooper bot,
    so to run it as yourself, also override `signature: none` (or your own
-   line) in the loader. To use your own repositories instead of cBioPortal's,
-   point the loader at your own CONFIG file, or list every CONFIG key in it.
+   line) and `reviewer_login` (your own login, or `none`) in the loader. To
+   use your own repositories instead of cBioPortal's, point the loader at
+   your own CONFIG file, or list every CONFIG key in it.
 
 Whatever is merged here runs in every task that loads it, with that task
 owner's GitHub account, CircleCI token and Slack. That is why every change
@@ -156,6 +174,8 @@ needs a code owner's approval (see [CODEOWNERS](../.github/CODEOWNERS)).
    - `repos`: your repositories
    - `owner_name`: your name, for the signature line
    - `start_date`: today, so older PRs are left alone
+   - `reviewer_login`: the GitHub login the task acts as, to let people
+     request its review, or `none`
    - `slack_channel`: your channel ID, or `none`
    - the rest as needed. See
      [examples/cbioportal-config.md](examples/cbioportal-config.md) for a
@@ -175,6 +195,10 @@ and its `claude-state` block look right.
    test comment, and adds `ready-for-human-review` (and posts to Slack, if
    set) once the PR is green.
 3. Check that a PR opened before `start_date` was left alone.
+4. If `reviewer_login` is set, request its review on a PR opened before
+   `start_date` and click **Run now**. The PR should get a summary comment
+   and a submitted review, and the pending request should clear. A second
+   **Run now** should do nothing on it.
 
 ## Running it as a shared bot
 
@@ -189,7 +213,8 @@ instead of a person's:
    task, and every run counts against that seat's usage.
 3. Optional: connect Slack as the bot, so notifications come from it.
 4. In CONFIG, set `owner_name` to the bot's name and `signature` to its
-   own line, so comments don't read as a person's.
+   own line, so comments don't read as a person's. Set `reviewer_login` to
+   the bot's GitHub login so people can request its review.
 5. If a person's shepherd ran on these repositories before, put its
    signature in `previous_signatures`. The bot can't edit that account's
    summaries, so each PR keeps the old summary and gets a new one from the
