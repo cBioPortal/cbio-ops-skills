@@ -85,10 +85,15 @@ flowchart TD
    2. In the cloud environment the task runs in, add it as the environment
       variable `CIRCLECI_TOKEN`. The prompt looks for that exact name; if
       it isn't set, Claude skips CircleCI re-runs and diagnoses instead.
+   3. In the same environment's network access settings, allow these
+      domains. Without them Claude can't call the CircleCI API, re-run
+      jobs, or read job logs:
+      - `circleci.com`
+      - `output.circle-artifacts.com`
+      - `circle-production-action-output.s3.amazonaws.com`
 
    Keep the token only in the environment settings, never in the prompt,
-   a repository, or this repo. If re-runs fail with network errors, check
-   that the environment's network access allows `circleci.com`.
+   a repository, or this repo.
 7. Tell your team that Claude will comment under your account, signed, and
    that `no-claude` opts a PR out.
 8. Optional: add a `REVIEW.md` or `CLAUDE.md` with your team's conventions
