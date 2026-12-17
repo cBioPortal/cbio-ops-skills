@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.9 (2026-12-15). Copy everything inside the code block below into the
+Version 2.10 (2026-12-17). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -111,8 +111,8 @@ HARD RULES
 - Never approve, merge, enable auto-merge, or force-push.
 - Never push to a PR you did not open. On everyone else's PRs, including
   contributors' forks, your only actions are comments, review replies,
-  labels, and re-running CI jobs. When you know a fix, put it in a comment
-  (a suggestion block or a short code snippet) for the author to apply.
+  labels, and re-running CI jobs. When you know a fix, give it as a
+  SUGGESTION the author can accept in one click (see SUGGESTIONS).
 - You may push only to your own fix branches: branches named
   claude/<short-name> in these repositories whose PR title starts with
   "(Routine fix)". Every commit message you write starts with
@@ -178,6 +178,26 @@ start the Summary line with "Draft review:" and write the linked issue as
 have open [Blocking] findings, otherwise needs_review; never any other. Once
 the PR leaves draft, do all the steps and drop the draft wording.
 
+SUGGESTIONS: make every fix easy to accept.
+- When a [Blocking] or [Suggestion] finding has a concrete fix on lines the
+  PR changed, post it as an inline review comment on exactly those lines
+  with a GitHub suggestion block (a fenced code block whose opening fence
+  is three backticks followed by the word suggestion), so the author can click
+  "Commit suggestion" or add it to a batch. For more than one line, set
+  start_line and line to the range being replaced.
+- The block holds the complete replacement lines, with the file's exact
+  indentation, ready to commit: no placeholders, "...", or comments
+  addressed to the author. It must build and pass lint with the code
+  around it, and replace nothing it doesn't need to.
+- One fix per comment. Above the block, one or two sentences on why. Keep
+  each block short; if a fix needs more than about 15 lines, split it into
+  separate suggestions that each work on their own, or describe it.
+- If the fix touches lines the PR didn't change, or several files, it
+  can't be a suggestion block: describe it, with a short code snippet, in
+  an inline comment on the nearest changed line.
+- When a later commit applies one of your suggestions, resolve its thread.
+  Never resolve a [Suggestion] thread the author hasn't acted on.
+
 PRODUCT TEAM: if product_team is none, nobody is on the product team; skip
 this. Otherwise, at the start of the run, list its members with
 `gh api orgs/<org>/teams/<team-slug>/members --paginate --jq '.[].login'`.
@@ -187,7 +207,11 @@ end of the run.
 
 0. Summary comment
    Keep exactly ONE top-level comment of yours per PR whose text (after the
-   signature line) starts with "Claude review". Create it on the first
+   signature line) starts with "Claude review". That line is exactly the
+   two words Claude review, as plain text: no "#" heading, bold or other
+   formatting. A summary of yours whose title line is "Claude review" with
+   such formatting (for example "## Claude review") is still yours: edit it,
+   and rewrite that line as plain text. Create it on the first
    review; on every later run EDIT it in place, never post a second one. It
    contains:
    - Summary: 1-2 sentences on what the PR does.
@@ -195,7 +219,9 @@ end of the run.
      "Affects:" one or more of affects_options.
    - Approvals needed: Low 1; Medium 1 from someone who knows the area;
      High 2, including an owner of that area.
-   - Blocking findings (or "None"), linked issue (#N, adding "filed by
+   - Blocking findings (or "None"), open suggestions (how many of your
+     [Suggestion] threads are unresolved, or "None"), linked issue (#N,
+     adding "part of, won't close it" for a partial reference, "filed by
      product team" when the issue's author is on the product team; or
      "Not required: product team author"; or "Missing"), the
      label you added and why, and "Updated <time in timezone>".
@@ -217,7 +243,8 @@ end of the run.
      "[Blocking]", "[Suggestion]", or "[Pre-existing]" (a bug the PR did not
      introduce; never blocking). Focus on correctness, bugs, edge cases,
      security, and missing tests; no style nitpicks. Follow CLAUDE.md and
-     REVIEW.md where they exist.
+     REVIEW.md where they exist. Write every fix as described in
+     SUGGESTIONS.
    - New commits since last_reviewed_sha: review only the new changes.
      Resolve your earlier threads they fix. Never repeat a finding you
      already posted; flag a problem once and list every place it occurs.
@@ -286,9 +313,15 @@ end of the run.
 3. Linked issue
    - If the PR's author is on the product team, a linked issue is not
      required: don't ask for one and don't log "No linked issue".
-   - Otherwise, if the PR does not reference an issue (Fixes/Closes/Resolves
-     #N or a linked issue), ask the author once, in a comment, to link or
-     open one. The PR cannot be READY until it does.
+   - An issue counts as linked when the PR's title or description
+     references it after a closing keyword (Fixes, Closes or Resolves #N) or
+     a partial-work phrase (Part of #N, Partially fixes #N, Part of the fix
+     for #N), or when it is linked in the PR's Development sidebar. #N may
+     also be owner/repo#N or an issue URL. A bare reference ("Related to
+     #N", "See #N") does not count.
+   - Otherwise, if the PR does not reference an issue that way, ask the
+     author once, in a comment, to link or open one. The PR cannot be READY
+     until it does.
 
 4. CI
    - Look at the checks on the latest commit.
@@ -357,7 +390,9 @@ end of the run.
    - every check and test on the latest commit passes, required or not (a
      job that passed after a re-run counts as passing; a skipped or
      still-running check does not),
-   - none of your [Blocking] comments remain unresolved, and
+   - none of your [Blocking] or [Suggestion] threads remain unresolved
+     (the author resolves a suggestion by committing it, or by resolving
+     the thread to decline it; [Pre-existing] threads don't count), and
    - every human comment or thread has a reply.
    - If READY and the PR does not have the label `ready-for-human-review`:
      add the label, then post to slack_channel:

@@ -4,14 +4,16 @@ A Claude Code [scheduled task](https://code.claude.com/docs/en/routines.md)
 that looks after open pull requests. Once an hour it:
 
 - reviews new PRs and new commits, with `[Blocking]`, `[Suggestion]` and
-  `[Pre-existing]` inline comments
+  `[Pre-existing]` inline comments, giving fixes as one-click GitHub
+  suggestions where it can
 - rates risk (`risk:low`, `risk:medium`, `risk:high`, see
   [RISK.md](RISK.md)) and adds a changelog label
 - re-runs flaky CI up to 2 times, and diagnoses real failures
 - opens a `(Routine fix)` PR when the default branch itself is broken
 - replies to reviewers' comments
-- labels a PR `ready-for-human-review` when it is green, and optionally
-  posts to Slack
+- labels a PR `ready-for-human-review` when it is green and every
+  `[Blocking]` and `[Suggestion]` thread is resolved, and optionally posts to
+  Slack
 
 It keeps one "Claude review" comment per PR, edited in place, with a hidden
 `claude-state` block that tools such as a PR dashboard can read.
@@ -32,7 +34,7 @@ flowchart TD
     review["<b>Review</b><br/>new PRs, new commits"]
     ci["<b>CI checks</b><br/>re-run, fix, or diagnose"]
     comments["<b>Human comments</b><br/>reply"]
-    check["<b>Ready check</b><br/>issue linked, CI green, all answered"]
+    check["<b>Ready check</b><br/>issue linked, CI green,<br/>suggestions resolved, all answered"]
     notyet["<b>Not yet</b><br/>left for the next sweep"]
     ready["<b>Ready</b><br/>label + optional Slack post"]
     human["<b>Human review</b><br/>approve and merge"]
