@@ -1,9 +1,10 @@
 # Risk levels
 
 How the PR shepherd rates each PR's risk, and how many approvals each level
-needs. This page explains step 1 of [prompt.md](prompt.md). If the two ever
-disagree, `prompt.md` wins, because it is what the shepherd runs. Change them
-together (see [Changing the risk rules](#changing-the-risk-rules)).
+needs. These are the rules the shepherd follows: step 1 of
+[prompt.md](prompt.md) reads this page at the start of every run, so a change
+merged here applies from the next run (see
+[Changing the risk rules](#changing-the-risk-rules)).
 
 The tier is set by **what the change does**: never by the PR's title or kind
 ("bug fix", "feature"), and never by who opened it. An outside contributor's
@@ -80,13 +81,12 @@ rated like any other code.
 
 ## Changing the risk rules
 
-1. Open one PR that changes **both** step 1 of `prompt.md` and this page.
+1. Open a PR that changes this page; `prompt.md` doesn't need to change.
    For `low_risk_paths` or `affects_options`, change
    [examples/cbioportal-config.md](examples/cbioportal-config.md) and the
    matching lines above.
-2. Bump the version line at the top of `prompt.md`.
-3. In the PR description, name one or two recent PRs whose tier would change,
+2. In the PR description, name one or two recent PRs whose tier would change,
    and how.
-4. A code owner approves it. Shepherds using the loader apply the new rules
+3. A code owner approves it. Shepherds using the loader apply the new rules
    from their next run. Their next review of each open PR may change its
    tier.

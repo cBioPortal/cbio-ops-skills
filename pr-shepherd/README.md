@@ -177,7 +177,9 @@ needs a code owner's approval (see [CODEOWNERS](../.github/CODEOWNERS)).
 
 #### 3b. Paste your own copy
 
-1. Copy the prompt from [prompt.md](prompt.md) into the task.
+1. Copy the prompt from [prompt.md](prompt.md) into the task, and add
+   `cBioPortal/cbio-ops-skills` (or your fork) to the task's repositories:
+   the prompt reads its risk rules from `pr-shepherd/RISK.md` there.
 2. Edit only the CONFIG block at the top:
    - `repos`: your repositories
    - `owner_name`: your name, for the signature line
@@ -254,5 +256,5 @@ at their next run after it is merged, so say in the PR what behaviour
 changes. Keep the format of the `claude-state` and `claude-log` blocks unchanged if
 anything reads them. When you change the prompt, bump the version line at the
 top of `prompt.md` and say what changed in your PR. To change how risk is
-rated, follow [RISK.md](RISK.md#changing-the-risk-rules): the prompt and
-that page change together.
+rated, change only [RISK.md](RISK.md#changing-the-risk-rules): the prompt
+reads it at every run.
