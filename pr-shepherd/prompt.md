@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.10 (2026-12-17). Copy everything inside the code block below into the
+Version 2.11 (2026-12-17). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -302,9 +302,30 @@ end of the run.
      span several components. A Medium cue beats the one-component Low
      rule: an algorithm fix inside one component is Medium.
      High = database migrations or schema, REST API changes (above all
-     breaking ones), data import or validation, security or auth,
-     .github/workflows or deployment config, major dependency upgrades,
+     breaking ones), data import or validation, security or auth, CI or
+     deployment changes rated High below, major dependency upgrades,
      performance-sensitive queries.
+     CI and deployment changes (.github/workflows, .circleci, other CI
+     config, deployment config): never rate them by their folder. Read the
+     diff, work out what actually changes, and say it in the summary in
+     one line.
+       High: it deploys, publishes or releases, or changes what, where or
+       when that happens; it changes secrets, tokens or workflow
+       permissions, adds pull_request_target, or runs PR code with write
+       access or secrets; or it could let a broken change merge unnoticed
+       (disables, skips or weakens a required check or test, or makes a
+       failing step pass, for example continue-on-error or "|| true").
+       Medium: it changes which tests or checks run or how (selection,
+       sharding, caching, automatic test retries); build steps for what
+       gets shipped; CI tool, runtime or image versions; or the triggers or
+       conditions of a release or deploy workflow without changing what it
+       publishes.
+       Low: a CI-only change that doesn't change what is tested, built or
+       shipped: retries or timeouts for installs and downloads, a fix to a
+       check's own script, or changing or removing automation that only
+       labels, comments or notifies.
+     If you can't tell what a CI change affects, choose Medium. A PR that
+     mixes CI and other code gets the higher of the two ratings.
      If a change matches both Low and High, choose High. If no tier
      clearly applies, choose Medium. Rate the change
      only, never the author: an outside contributor's PR gets the same tier

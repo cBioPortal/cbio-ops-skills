@@ -13,9 +13,9 @@ PR gets the same tier as anyone else's.
 
 | Level | Label | What puts a PR here | Approvals needed |
 | --- | --- | --- | --- |
-| **High** | `risk:high` | <ul><li>Database migrations or schema</li><li>REST API changes, above all breaking ones</li><li>Data import or validation</li><li>Security or auth</li><li><code>.github/workflows</code> or deployment config</li><li>Major dependency upgrades</li><li>Performance-sensitive queries</li></ul> | 2, including an owner of that area |
-| **Medium** | `risk:medium` | <ul><li>Changes to logic or algorithms (how data is calculated, sorted, filtered or counted)</li><li>Global or shared CSS and themes</li><li>Shared utilities used across several views</li><li>Features or fixes that span several components</li><li>Anything that fits no other level</li></ul> | 1, from someone who knows the area |
-| **Low** | `risk:low` | <ul><li>Docs</li><li>Tests only</li><li>UI text or typo fixes</li><li>Changes contained in one UI component (its own file, styles and tests, with no change to how data is calculated)</li><li>Every changed file under the CONFIG <code>low_risk_paths</code> (one of them or any mix)</li><li>A feature entirely behind a feature flag that is off by default (verified, see below)</li></ul> | 1 |
+| **High** | `risk:high` | <ul><li>Database migrations or schema</li><li>REST API changes, above all breaking ones</li><li>Data import or validation</li><li>Security or auth</li><li>CI or deployment changes that deploy or release, touch secrets or permissions, or could let a broken change merge (see <a href="#ci-and-deployment-changes">CI and deployment changes</a>)</li><li>Major dependency upgrades</li><li>Performance-sensitive queries</li></ul> | 2, including an owner of that area |
+| **Medium** | `risk:medium` | <ul><li>Changes to logic or algorithms (how data is calculated, sorted, filtered or counted)</li><li>Global or shared CSS and themes</li><li>Shared utilities used across several views</li><li>Features or fixes that span several components</li><li>CI changes to which tests run or how, build steps, CI tool versions, or release triggers</li><li>Anything that fits no other level</li></ul> | 1, from someone who knows the area |
+| **Low** | `risk:low` | <ul><li>Docs</li><li>Tests only</li><li>UI text or typo fixes</li><li>CI-only fixes that don't change what is tested, built or shipped</li><li>Changes contained in one UI component (its own file, styles and tests, with no change to how data is calculated)</li><li>Every changed file under the CONFIG <code>low_risk_paths</code> (one of them or any mix)</li><li>A feature entirely behind a feature flag that is off by default (verified, see below)</li></ul> | 1 |
 
 ## How a level is picked
 
@@ -47,6 +47,21 @@ flowchart TD
   where its default is set in the summary. If any of this is unclear, the PR
   is Medium.
 - **When in doubt, Medium.**
+
+## CI and deployment changes
+
+A change under `.github/workflows`, `.circleci`, other CI config or
+deployment config is rated by what it actually does, never by its folder.
+The shepherd reads the diff and names the effect in the summary.
+
+| Level | The CI or deployment change… | Examples |
+| --- | --- | --- |
+| **High** | <ul><li>deploys, publishes or releases, or changes what, where or when</li><li>changes secrets, tokens or workflow permissions</li><li>adds <code>pull_request_target</code>, or runs PR code with write access or secrets</li><li>could let a broken change merge: disables, skips or weakens a required check or test, or makes a failing step pass (<code>continue-on-error</code>, <code>&#124;&#124; true</code>)</li></ul> | A new deploy job; widening <code>permissions:</code>; skipping e2e tests on some PRs |
+| **Medium** | <ul><li>changes which tests or checks run, or how (selection, sharding, caching, automatic test retries)</li><li>changes build steps for what gets shipped</li><li>changes CI tool, runtime or image versions</li><li>changes when a release or deploy workflow runs, without changing what it publishes</li></ul> | Release Management runs only for merged PRs (frontend#5877) |
+| **Low** | <ul><li>CI-only, and doesn't change what is tested, built or shipped: retries or timeouts for installs and downloads, a fix to a check's own script, or changing or removing automation that only labels, comments or notifies</li></ul> | Retry <code>apt-get update</code> in e2e install steps (frontend#5912); Label Check reads current labels (frontend#5901); remove the Labeler workflow (cbioportal#12560) |
+
+If the effect is unclear, the change is Medium. A PR that mixes CI and other
+code gets the higher of the two ratings.
 
 ## What the summary shows
 
