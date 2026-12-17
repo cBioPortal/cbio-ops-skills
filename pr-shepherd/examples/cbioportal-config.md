@@ -15,7 +15,7 @@ CONFIG (edit only this block)
 - signature: 🤖 *Agent Cooper, cBioPortal's automated PR reviewer.*
 - previous_signatures: 🤖 *This message is from *
 - start_date: 2026-12-08
-- all_prs: false
+- all_prs: true
 - extra_prs: cBioPortal/cbioportal-frontend#5448,
   cBioPortal/cbioportal-frontend#5525, cBioPortal/cbioportal-frontend#5688,
   cBioPortal/cbioportal-frontend#5697, cBioPortal/cbioportal-frontend#5698,
@@ -43,18 +43,18 @@ CONFIG (edit only this block)
 ```
 
 Notes:
-- `all_prs` is off: only PRs created on or after `start_date` are
-  shepherded, plus `extra_prs` and PRs where `agent-cooper-bot` is a
-  requested reviewer. Turn it on to cover every open PR; update pr-board's
-  `createdSince` at the same time so the board shows the same PRs.
-- `extra_prs` brings older PRs in a few at a time. The first batch
-  (2026-12-15) is the five oldest open, non-draft PRs in each repository.
-  Add the next oldest when these are done; leaving finished ones in the
-  list is harmless, since closed and merged PRs are skipped.
+- `all_prs` is on (since 2026-12-17): every open, non-draft PR in both
+  repositories is shepherded, whatever its creation date, so `start_date`
+  is ignored. pr-board's `createdSince` is `null` to match. To go back,
+  set `all_prs: false`; PRs the bot has already reviewed stay in scope (see
+  `reviewer_login` below).
+- `extra_prs` was the first step towards `all_prs` (2026-12-15): the five
+  oldest open, non-draft PRs in each repository. With `all_prs` on it has no
+  effect; it is kept in case `all_prs` is turned off again.
 - `reviewer_login` lets anyone who can request reviewers bring in a PR of
   any age: request a review from `agent-cooper-bot`, and the next sweep
   picks it up. pr-board still filters by `createdSince`, so older requested
-  PRs may not show there. If you run the shepherd as yourself, override it
+  PRs may not show there when `createdSince` is set. If you run the shepherd as yourself, override it
   in your loader with your own login, or `none`.
 - With `reviewer_login` set, every open, non-draft PR the bot has reviewed
   stays in scope. Raising `start_date` or removing a PR from `extra_prs`
