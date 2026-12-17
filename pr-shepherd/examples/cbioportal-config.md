@@ -24,6 +24,8 @@ CONFIG (edit only this block)
   cBioPortal/cbioportal#12334
 - reviewer_login: agent-cooper-bot
 - max_requests_per_run: 5
+- rebase_behind: 50
+- max_rebases_per_run: 10
 - slack_channel: <your channel ID, or none>
 - product_team: cBioPortal/product
 - product_team_fallback: none
@@ -61,6 +63,11 @@ Notes:
   doesn't stop it; only the `no-claude` label does.
 - `max_requests_per_run` keeps a burst of review requests from crowding out
   new PRs. Requests over the limit wait for the next sweep, oldest first.
+- `rebase_behind` is 50: a PR more than 50 commits behind its base gets
+  rebased with GitHub's Update branch, at most 10 per sweep since each
+  rebase restarts the PR's CI (including CircleCI). On 2026-12-17, 31 of 99
+  open PRs were over 50 behind (the most about 300), and 4 of them had
+  conflicts, so their authors are asked to rebase instead.
 - `previous_signatures` matches the personal signatures used before the
   move to Agent Cooper (2026-12-14), so the bot picks up those reviews
   instead of treating them as human comments.

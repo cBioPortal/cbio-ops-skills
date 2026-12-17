@@ -52,7 +52,10 @@ flowchart TD
 
 - It never approves, merges, enables auto-merge, or force-pushes.
 - On other people's PRs, including forks, it only comments, labels and
-  re-runs CI. It never pushes to them.
+  re-runs CI. It never pushes to them. With `rebase_behind` set, it may
+  rebase a PR that is far behind its base, using GitHub's Update branch
+  (never on drafts, approved PRs, or forks that don't allow maintainer
+  edits).
 - It pushes only to its own `claude/*` branches for `(Routine fix)` PRs,
   with commits starting `fix(claude):`.
 - Every GitHub comment starts with a signature line naming whose shepherd it

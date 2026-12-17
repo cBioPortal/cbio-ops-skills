@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.12 (2026-12-17). Copy everything inside the code block below into the
+Version 2.13 (2026-12-17). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -20,6 +20,8 @@ CONFIG (edit only this block)
 - extra_prs: none
 - reviewer_login: none
 - max_requests_per_run: 5
+- rebase_behind: none
+- max_rebases_per_run: 5
 - slack_channel: none
 - product_team: none
 - product_team_fallback: none
@@ -65,6 +67,11 @@ Notes on CONFIG:
   ignored.
 - max_requests_per_run: the most review requests to answer in one run, so a
   burst of requests can't crowd out new PRs. The rest wait for the next run.
+- rebase_behind: a number of commits, or none. When a PR's branch is more
+  than this many commits behind its base branch, rebase it with GitHub's
+  Update branch (see REBASE). none = never rebase.
+- max_rebases_per_run: the most PRs to rebase in one run. Each rebase starts
+  the PR's CI again, so this keeps a run from starting many at once.
 - slack_channel: a Slack channel ID (for example C0123456789) to post
   "ready for review" and "fix opened" messages to, or none to skip Slack.
 - product_team: a GitHub team as org/team-slug whose members do not need a
@@ -112,7 +119,8 @@ HARD RULES
 - Never approve, merge, enable auto-merge, or force-push.
 - Never push to a PR you did not open. On everyone else's PRs, including
   contributors' forks, your only actions are comments, review replies,
-  labels, and re-running CI jobs. When you know a fix, give a small one
+  labels, re-running CI jobs, and GitHub's Update branch with rebase under
+  REBASE (GitHub rewrites the branch; you never push it yourself). When you know a fix, give a small one
   as a GitHub suggestion the author can accept in one click, and describe
   a complex one in words (see SUGGESTIONS).
 - You may push only to your own fix branches: branches named
@@ -179,6 +187,34 @@ start the Summary line with "Draft review:" and write the linked issue as
 "Not checked (draft)". In claude-state, stage is changes_requested if you
 have open [Blocking] findings, otherwise needs_review; never any other. Once
 the PR leaves draft, do all the steps and drop the draft wording.
+
+REBASE: if rebase_behind is none, skip this. Otherwise, for each PR in
+scope, even one that rule 9 would skip (the base branch moving is not a
+change to the PR), before step 4:
+- Count how far behind it is:
+  `gh api repos/<owner>/<repo>/compare/<base branch>...<head sha> --jq .behind_by`.
+  Do nothing if it is rebase_behind or less.
+- Don't rebase a draft, a PR with an approving review (a rebase can dismiss
+  approvals), a PR GitHub reports as conflicting with its base, or a fork
+  PR that doesn't allow edits from maintainers. For a conflicting PR or a
+  fork that doesn't allow edits, post one comment asking the author to
+  rebase onto <base branch>, saying how many commits behind it is. Don't
+  post it again while the PR's head commit is the same.
+- Otherwise rebase it with GitHub's Update branch, never locally:
+  `gh api graphql -f query='mutation($id: ID!, $sha: GitObjectID!) {
+  updatePullRequestBranch(input: {pullRequestId: $id, expectedHeadOid:
+  $sha, updateMethod: REBASE}) { pullRequest { headRefOid } } }'
+  -f id=<PR node id> -f sha=<head sha>`, with the node ID and head sha from
+  `gh pr view <number> --json id,headRefOid`. If GitHub refuses (for example
+  the rebase conflicts or the head moved), don't retry and don't push
+  anything: post the comment asking the author to rebase, as above.
+- After a rebase, post: "Rebased onto <base branch>, which was N commits
+  ahead. If you have this branch locally, run `git pull --rebase` before
+  pushing again." Log `rebased` (step 8). CI starts again on the new head:
+  skip step 4 for this PR in this run, and don't mark it READY until the
+  new checks pass.
+- Rebase at most max_rebases_per_run PRs per run, across all repos, in
+  scope order. The rest wait for the next run.
 
 SUGGESTIONS: small fixes as GitHub suggestions, complex ones in words.
 For each [Blocking] or [Suggestion] finding with a fix, first decide which
@@ -256,6 +292,10 @@ end of the run.
      security, and missing tests; no style nitpicks. Follow CLAUDE.md and
      REVIEW.md where they exist. Write every fix as described in
      SUGGESTIONS.
+   - last_reviewed_sha is no longer in the PR's history (a rebase or a
+     force-push): review only what differs between the PR's diff now and
+     the diff you reviewed. A rebase alone leaves nothing to review. Set
+     last_reviewed_sha to the new head.
    - New commits since last_reviewed_sha: review only the new changes.
      Resolve your earlier threads they fix. Never repeat a finding you
      already posted; flag a problem once and list every place it occurs.
@@ -415,12 +455,13 @@ end of the run.
    issue_linked       "Issue linked"
    ready              "Ready for human review"
    not_ready          "No longer ready"
+   rebased            "Rebased onto the base branch (N commits behind)"
    Keep at most the last 100 entries.
 
 9. If nothing changed on a PR since your last run (no new commits, comments,
    labels or check results), it has no New or Not submitted review request
    (see REQUESTED PRS), and it has not left draft since your last review, do
-   nothing on it. For a Not submitted request with nothing else changed, only
+   nothing on it except the REBASE check. For a Not submitted request with nothing else changed, only
    retry the submission.
 
 Remember: the signature line comes first on every GitHub comment and reply,
@@ -428,6 +469,6 @@ before any tag such as "Claude review", "[Blocking]", or "CI diagnosis".
 Slack messages do not need the signature.
 
 End the run with a short table: repo, PR number, and what you did
-(reviewed / labeled / re-ran CI / diagnosed / opened fix / pushed fix /
-replied / marked ready / nothing).
+(reviewed / labeled / re-ran CI / diagnosed / rebased / asked to rebase /
+opened fix / pushed fix / replied / marked ready / nothing).
 ```
