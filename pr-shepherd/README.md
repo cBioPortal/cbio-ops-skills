@@ -11,9 +11,9 @@ that looks after open pull requests. Once an hour it:
 - re-runs flaky CI up to 2 times, and diagnoses real failures
 - opens a `(Routine fix)` PR when the default branch itself is broken
 - replies to reviewers' comments
-- labels a PR `ready-for-human-review` when it is green and every
-  `[Blocking]` and `[Suggestion]` thread is resolved, and optionally posts to
-  Slack
+- labels a PR `ready-for-human-review` when it is green, every `[Blocking]`
+  thread is resolved, and every `[Suggestion]` has been applied, resolved or
+  answered by the author, and optionally posts to Slack
 
 It keeps one "Claude review" comment per PR, edited in place, with a hidden
 `claude-state` block that tools such as a PR dashboard can read.
@@ -34,7 +34,7 @@ flowchart TD
     review["<b>Review</b><br/>new PRs, new commits"]
     ci["<b>CI checks</b><br/>re-run, fix, or diagnose"]
     comments["<b>Human comments</b><br/>reply"]
-    check["<b>Ready check</b><br/>issue linked, CI green,<br/>suggestions resolved, all answered"]
+    check["<b>Ready check</b><br/>issue linked, CI green,<br/>suggestions answered, all replied"]
     notyet["<b>Not yet</b><br/>left for the next sweep"]
     ready["<b>Ready</b><br/>label + optional Slack post"]
     human["<b>Human review</b><br/>approve and merge"]
