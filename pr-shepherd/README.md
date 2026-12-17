@@ -34,7 +34,7 @@ flowchart TD
     review["<b>Review</b><br/>new PRs, new commits"]
     ci["<b>CI checks</b><br/>re-run, fix, or diagnose"]
     comments["<b>Human comments</b><br/>reply"]
-    check["<b>Ready check</b><br/>issue linked, CI green,<br/>suggestions answered, reviewers answered"]
+    check["<b>Ready check</b><br/>description complete, CI green,<br/>suggestions answered, reviewers answered"]
     notyet["<b>Not yet</b><br/>left for the next sweep"]
     ready["<b>Ready</b><br/>label + optional Slack post"]
     human["<b>Human review</b><br/>approve and merge"]

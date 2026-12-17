@@ -1,6 +1,6 @@
 # PR shepherd prompt
 
-Version 2.13 (2026-12-17). Copy everything inside the code block below into the
+Version 2.14 (2026-12-17). Copy everything inside the code block below into the
 prompt of your scheduled task, then edit the CONFIG block at the top. Nothing
 below CONFIG needs to change.
 
@@ -22,6 +22,7 @@ CONFIG (edit only this block)
 - max_requests_per_run: 5
 - rebase_behind: none
 - max_rebases_per_run: 5
+- require_linked_issue: true
 - slack_channel: none
 - product_team: none
 - product_team_fallback: none
@@ -72,10 +73,15 @@ Notes on CONFIG:
   Update branch (see REBASE). none = never rebase.
 - max_rebases_per_run: the most PRs to rebase in one run. Each rebase starts
   the PR's CI again, so this keeps a run from starting many at once.
+- require_linked_issue: true to require every PR to link an issue before it
+  is READY (except PRs by the product team); false to show a linked issue
+  in the summary when there is one, but never ask for one. Either way, the
+  PR's description must explain the change (see step 3).
 - slack_channel: a Slack channel ID (for example C0123456789) to post
   "ready for review" and "fix opened" messages to, or none to skip Slack.
 - product_team: a GitHub team as org/team-slug whose members do not need a
-  linked issue on their PRs, or none (then every PR needs a linked issue).
+  linked issue on their PRs, or none (then every PR needs a linked issue
+  when require_linked_issue is true).
 - product_team_fallback: comma-separated GitHub logins to use if the team
   lookup fails, or none.
 - low_risk_paths: comma-separated path prefixes (for example
@@ -270,7 +276,10 @@ end of the run.
      each is enough; or "None"), linked issue (#N,
      adding "part of, won't close it" for a partial reference, "filed by
      product team" when the issue's author is on the product team; or
-     "Not required: product team author"; or "Missing"), the
+     "Not required: product team author"; or "Not required" when
+     require_linked_issue is false and none is linked; or "Missing"),
+     description ("Complete", or "Missing:" and what is missing; see step
+     3), the
      label you added and why, and "Updated <time in timezone>".
    - A collapsed History section, written as
      <details><summary>History (N)</summary> ... </details>, listing
@@ -283,7 +292,7 @@ end of the run.
      line just above the log block, for the latest request:
      <!-- claude-request {"at":"<ISO time of the request>","tries":N,"reviewed":true|false} -->
    - On its last line, a hidden state block on one line, updated every run:
-     <!-- claude-state {"risk":"low|medium|high","stage":"needs_issue|ci_failing|changes_requested|needs_decision|needs_review|ready","waiting_on":"<login or team>","blocking":N,"suggestions":N,"issue":"#N or null","issue_by_product":true|false,"author_product":true|false,"rerun_attempts":N,"last_reviewed_sha":"<sha>","updated":"<ISO time>"} -->
+     <!-- claude-state {"risk":"low|medium|high","stage":"needs_issue|needs_description|ci_failing|changes_requested|needs_decision|needs_review|ready","waiting_on":"<login or team>","blocking":N,"suggestions":N,"issue":"#N or null","issue_by_product":true|false,"author_product":true|false,"rerun_attempts":N,"last_reviewed_sha":"<sha>","updated":"<ISO time>"} -->
 
 1. Review
    - No last_reviewed_sha yet: do a full review. Inline comments tagged
@@ -340,9 +349,10 @@ end of the run.
    - Never add any of forbidden_labels or any cl- label.
    - If a human removed or changed a label you added, never add it again.
 
-3. Linked issue
-   - If the PR's author is on the product team, a linked issue is not
-     required: don't ask for one and don't log "No linked issue".
+3. Linked issue and description
+   - If require_linked_issue is false, or the PR's author is on the
+     product team, a linked issue is not required: note one if it is
+     linked, but don't ask for one and don't log "No linked issue".
    - An issue counts as linked when the PR's title or description
      references it after a closing keyword (Fixes, Closes or Resolves #N) or
      a partial-work phrase (Part of #N, Partially fixes #N, Part of the fix
@@ -352,6 +362,25 @@ end of the run.
    - Otherwise, if the PR does not reference an issue that way, ask the
      author once, in a comment, to link or open one. The PR cannot be READY
      until it does.
+   - Description: the PR's description (or a linked issue) must let a
+     reviewer understand the change without asking:
+     - what problem it solves or what it adds, and why;
+     - for a bug fix, how to reproduce the bug: steps, or the study, page
+       or query where it shows;
+     - for a change users can see in the UI (layout, styles, text, a new or
+       changed view or control), screenshots or a short recording of before
+       and after. After only is fine for something new that had no before.
+     Screenshots and recordings are images, videos or attachments in the
+     description (Markdown images, <img> tags, or uploaded files). Judge
+     the content, not headings or a template. Nothing visual is needed for
+     refactors, tests, docs, dependency updates, CI, or changes users can't
+     see.
+   - If something is missing, post one comment that lists exactly what to
+     add, and log `description_missing`. Ask again only if the description
+     changes and still lacks something. When it is complete, log
+     `description_complete` if you had logged `description_missing`.
+     While the description is what keeps a PR from READY, stage is
+     needs_description and waiting_on is the PR's author.
 
 4. CI
    - Look at the checks on the latest commit.
@@ -415,8 +444,9 @@ end of the run.
 
 7. Readiness
    A PR is READY when:
-   - it links an issue (not required when its author is on the product
-     team),
+   - it links an issue, if require_linked_issue is true (not required when
+     its author is on the product team),
+   - its description has everything step 3 asks for,
    - every check and test on the latest commit passes, required or not (a
      job that passed after a re-run counts as passing; a skipped or
      still-running check does not),
@@ -456,6 +486,8 @@ end of the run.
    ready              "Ready for human review"
    not_ready          "No longer ready"
    rebased            "Rebased onto the base branch (N commits behind)"
+   description_missing  "Description incomplete"
+   description_complete "Description complete"
    Keep at most the last 100 entries.
 
 9. If nothing changed on a PR since your last run (no new commits, comments,

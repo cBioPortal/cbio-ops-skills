@@ -26,6 +26,7 @@ CONFIG (edit only this block)
 - max_requests_per_run: 5
 - rebase_behind: 50
 - max_rebases_per_run: 10
+- require_linked_issue: false
 - slack_channel: <your channel ID, or none>
 - product_team: cBioPortal/product
 - product_team_fallback: none
@@ -63,6 +64,11 @@ Notes:
   doesn't stop it; only the `no-claude` label does.
 - `max_requests_per_run` keeps a burst of review requests from crowding out
   new PRs. Requests over the limit wait for the next sweep, oldest first.
+- `require_linked_issue` is false (since 2026-12-17): people were opening
+  issues after their PR only to satisfy the check. A linked issue still
+  shows in the summary, but the PR's description is what counts: the
+  problem, how to reproduce a bug, and before and after screenshots for UI
+  changes.
 - `rebase_behind` is 50: a PR more than 50 commits behind its base gets
   rebased with GitHub's Update branch, at most 10 per sweep since each
   rebase restarts the PR's CI (including CircleCI). On 2026-12-17, 31 of 99
