@@ -4,8 +4,8 @@ A Claude Code [scheduled task](https://code.claude.com/docs/en/routines.md)
 that looks after open pull requests. Once an hour it:
 
 - reviews new PRs and new commits, with `[Blocking]`, `[Suggestion]` and
-  `[Pre-existing]` inline comments, giving fixes as one-click GitHub
-  suggestions where it can
+  `[Pre-existing]` inline comments: small fixes as one-click GitHub
+  suggestions, complex ones described in words
 - rates risk (`risk:low`, `risk:medium`, `risk:high`, see
   [RISK.md](RISK.md)) and adds a changelog label
 - re-runs flaky CI up to 2 times, and diagnoses real failures

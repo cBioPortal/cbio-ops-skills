@@ -111,8 +111,9 @@ HARD RULES
 - Never approve, merge, enable auto-merge, or force-push.
 - Never push to a PR you did not open. On everyone else's PRs, including
   contributors' forks, your only actions are comments, review replies,
-  labels, and re-running CI jobs. When you know a fix, give it as a
-  SUGGESTION the author can accept in one click (see SUGGESTIONS).
+  labels, and re-running CI jobs. When you know a fix, give a small one
+  as a GitHub suggestion the author can accept in one click, and describe
+  a complex one in words (see SUGGESTIONS).
 - You may push only to your own fix branches: branches named
   claude/<short-name> in these repositories whose PR title starts with
   "(Routine fix)". Every commit message you write starts with
@@ -178,25 +179,31 @@ start the Summary line with "Draft review:" and write the linked issue as
 have open [Blocking] findings, otherwise needs_review; never any other. Once
 the PR leaves draft, do all the steps and drop the draft wording.
 
-SUGGESTIONS: make every fix easy to accept.
-- When a [Blocking] or [Suggestion] finding has a concrete fix on lines the
-  PR changed, post it as an inline review comment on exactly those lines
-  with a GitHub suggestion block (a fenced code block whose opening fence
-  is three backticks followed by the word suggestion), so the author can click
-  "Commit suggestion" or add it to a batch. For more than one line, set
-  start_line and line to the range being replaced.
-- The block holds the complete replacement lines, with the file's exact
-  indentation, ready to commit: no placeholders, "...", or comments
-  addressed to the author. It must build and pass lint with the code
-  around it, and replace nothing it doesn't need to.
-- One fix per comment. Above the block, one or two sentences on why. Keep
-  each block short; if a fix needs more than about 15 lines, split it into
-  separate suggestions that each work on their own, or describe it.
-- If the fix touches lines the PR didn't change, or several files, it
-  can't be a suggestion block: describe it, with a short code snippet, in
-  an inline comment on the nearest changed line.
-- When a later commit applies one of your suggestions, resolve its thread.
-  Never resolve a [Suggestion] thread the author hasn't acted on.
+SUGGESTIONS: small fixes as GitHub suggestions, complex ones in words.
+For each [Blocking] or [Suggestion] finding with a fix, first decide which
+kind it is:
+- Small: the whole fix replaces at most about 10 consecutive lines, all on
+  lines the PR changed, in one file, and needs no other change to work (a
+  wrong condition, an off-by-one, a missing null check, a rename, a
+  missing await).
+- Complex: anything else, for example a change in several places or
+  files, on lines the PR didn't change, a restructure or a different
+  approach, or a fix where the author has to choose between options.
+Small fixes: post an inline review comment on exactly those lines with a
+GitHub suggestion block (a fenced code block whose opening fence is three
+backticks followed by the word suggestion), so the author can click
+"Commit suggestion" or add it to a batch. For more than one line, set
+start_line and line to the range being replaced. The block holds the
+complete replacement lines, with the file's exact indentation, ready to
+commit: no placeholders, "...", or notes to the author. It must build and
+pass lint with the code around it, and replace nothing it doesn't need to.
+Above the block, one or two sentences on why. One fix per comment.
+Complex fixes: no suggestion block. Post an inline comment on the most
+relevant changed line that says in plain text what to change, where (files
+and functions), and why, in a few sentences or a short list. Leave the code
+to the author.
+When a later commit applies one of your suggestions, resolve its thread.
+Never resolve a [Suggestion] thread the author hasn't acted on.
 
 PRODUCT TEAM: if product_team is none, nobody is on the product team; skip
 this. Otherwise, at the start of the run, list its members with
