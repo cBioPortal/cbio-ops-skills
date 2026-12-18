@@ -52,10 +52,12 @@ flowchart TD
 
 - It never approves, merges, enables auto-merge, or force-pushes.
 - On other people's PRs, including forks, it only comments, labels and
-  re-runs CI. It never pushes to them. With `rebase_behind` set, it may
-  rebase a PR that is far behind its base, using GitHub's Update branch
-  (never on drafts, approved PRs, or forks that don't allow maintainer
-  edits).
+  re-runs CI. It never pushes to them, with two exceptions you turn on in
+  CONFIG: with `rebase_behind` set, it may rebase a PR that is far behind
+  its base, using GitHub's Update branch (never on drafts, approved PRs, or
+  forks that don't allow maintainer edits); with `fix_requests` on, it
+  pushes a change that someone with write access asked for (see
+  [Asking for a fix](#asking-for-a-fix)).
 - It pushes only to its own `claude/*` branches for `(Routine fix)` PRs,
   with commits starting `fix(claude):`.
 - Every GitHub comment starts with a signature line naming whose shepherd it
@@ -84,6 +86,35 @@ until it is closed or merged. Each sweep answers up to
   findings are in the summary comment, and later sweeps retry only the
   submission, not the review. If a review was cut off twice, the summary says
   so: remove and re-add the reviewer to try again.
+
+## Asking for a fix
+
+With `fix_requests: true`, a maintainer can get a small change made on a
+contributor's PR without waiting for the contributor:
+
+1. Comment on the PR, mentioning the bot: `@agent-cooper-bot rename
+   fetchData to fetchStudies in this file and add a null check for study`.
+   Only people with write access to the repository can ask; the bot checks
+   each requester's permission and ignores everyone else.
+2. At the next sweep, the bot pushes one commit (`fix(claude): …
+   (requested by @you)`) to the PR's branch and replies "Done in <sha>".
+   It declines, with a reply, when the request is large or unclear, the
+   PR is a draft or has auto-merge on, the fork doesn't allow maintainer
+   edits (it posts a suggestion instead), or the change would touch
+   `.github/`.
+3. Review the final diff, approve it, and click **Enable auto-merge**.
+   GitHub merges as soon as the required checks pass. The bot never
+   merges.
+
+Repository settings for this (an admin sets them once):
+
+- **Allow auto-merge** (Settings > General > Pull Requests), or the
+  Enable auto-merge button doesn't appear.
+- Recommended: **Dismiss stale pull request approvals when new commits are
+  pushed** in the branch ruleset. Without it, an approval given before a
+  later push still counts, and auto-merge would merge commits nobody
+  approved. The bot already refuses to push while auto-merge is on, but
+  the contributor can still push.
 
 ## Setup
 

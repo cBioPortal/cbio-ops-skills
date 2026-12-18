@@ -27,6 +27,7 @@ CONFIG (edit only this block)
 - rebase_behind: 50
 - max_rebases_per_run: 10
 - require_linked_issue: false
+- fix_requests: true
 - slack_channel: <your channel ID, or none>
 - product_team: cBioPortal/product
 - product_team_fallback: none
@@ -69,6 +70,12 @@ Notes:
   shows in the summary, but the PR's description is what counts: the
   problem, how to reproduce a bug, and before and after screenshots for UI
   changes.
+- `fix_requests` is on (since 2026-12-18): anyone with write access can
+  comment `@agent-cooper-bot <small change>` on a PR, and the next sweep
+  pushes that change to the contributor's branch. To merge, approve the
+  final commit and enable auto-merge; GitHub merges when the required
+  checks pass. The bot never merges. Both repositories need "Allow
+  auto-merge" turned on (Settings > General).
 - `rebase_behind` is 50: a PR more than 50 commits behind its base gets
   rebased with GitHub's Update branch, at most 10 per sweep since each
   rebase restarts the PR's CI (including CircleCI). On 2026-12-17, 31 of 99
